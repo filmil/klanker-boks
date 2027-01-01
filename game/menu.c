@@ -193,6 +193,7 @@ static const unsigned char builder_keys[2][5] = {{'W', 'X', 'A', 'D', 'S'}, {'8'
 static void builder_key(unsigned char k)
 {
     unsigned char p, i, old;
+    k = arrow_as_keypad(k);
     if (k >= 'a' && k <= 'z')
         k -= 0x20;
     if (k >= 0xf1 && k <= 0xf9)

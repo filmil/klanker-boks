@@ -11,6 +11,7 @@
 * The keyboard sends a code when a key goes down and repeats it while the key is held.
   It sends nothing when a key goes up, and it sends one key at a time.
   The keypad sends codes F0h to F9h, which pass through the system to the game.
+  The arrow keys send C1h to C4h, and the game takes them as the keypad 8, 2, 6 and 4.
 
 ## Time
 

@@ -40,6 +40,7 @@ When the minute is up, the robot is what was chosen at that moment.
 | `C` | `3` | | kick |
 
 Player 2 uses the keypad, or the digits above the letters.
+The arrow keys work as the keypad 8, 2, 4 and 6.
 The keyboard of the TIM-011 sends one key at a time, so each move is one key press.
 
 A round lasts 60 seconds.
