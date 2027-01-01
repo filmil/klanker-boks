@@ -177,6 +177,14 @@ fn a_kick_hurts_and_knocks_a_part_off() {
         g.key(b'D');
     }
     g.seconds(1);
+    // A sound must not write into the video memory: its port has the low byte
+    // F4h, which is also row 244 of a column.
+    let row = |g: &Game| -> Vec<u8> {
+        (0..128)
+            .map(|col| g.r.board.vram[col << 8 | 0xf4])
+            .collect()
+    };
+    let before = row(&g);
     let mut hits = 0;
     for _ in 0..8 {
         g.key(b'C');
@@ -188,6 +196,7 @@ fn a_kick_hurts_and_knocks_a_part_off() {
     }
     assert!(g.robot(1, HEALTH) <= 9, "after {hits} kicks");
     assert_ne!(g.robot(1, LOST), 0, "a part flew off");
+    assert_eq!(row(&g), before, "the sounds stay off the screen");
 }
 
 #[test]
