@@ -200,3 +200,54 @@ fn escape_leaves_the_game() {
     g.seconds(1);
     assert!(g.r.ended);
 }
+
+/// The size of a piece_t in fight.c, and where its fields are.
+const PIECE: u16 = 18;
+const NPIECE: u16 = 10;
+const P_PEN: u16 = 3;
+const P_RESTING: u16 = 4;
+const P_X: u16 = 6;
+const P_Y: u16 = 8;
+
+#[test]
+fn flying_parts_come_to_rest_soon() {
+    let mut g = Game::start();
+    g.key(b'3');
+    // When each piece began to fly, in samples of 40 ms, and where it was.
+    // Between rounds the game does not move the pieces, so only a piece
+    // that still moves counts as flying.
+    let mut start = [None; NPIECE as usize];
+    let mut at = [(0, 0); NPIECE as usize];
+    let mut longest = 0;
+    let mut seen = 0;
+    for now in 0..(60 * 50 / 2) {
+        g.r.frames(2);
+        for i in 0..NPIECE {
+            let p = g.syms["_pieces"] + i * PIECE;
+            let flying = g.r.peek(p + P_PEN) != 0 && g.r.peek(p + P_RESTING) == 0;
+            let here = (g.r.peek16(p + P_X), g.r.peek16(p + P_Y));
+            let k = i as usize;
+            match (flying, start[k]) {
+                (false, _) => start[k] = None,
+                (true, None) => {
+                    start[k] = Some(now);
+                    seen += 1;
+                }
+                (true, Some(from)) if here != at[k] => {
+                    let t = now - from;
+                    longest = longest.max(t);
+                    assert!(
+                        t < 100,
+                        "piece {i} still moves after 4 s, at {},{}",
+                        here.0,
+                        here.1 as i16
+                    );
+                }
+                _ => {}
+            }
+            at[k] = here;
+        }
+    }
+    assert!(seen > 3, "only {seen} pieces flew");
+    println!("the longest flight: {} ms", longest * 40);
+}

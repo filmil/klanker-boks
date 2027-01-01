@@ -57,7 +57,9 @@ A block stops punches and kicks from the front, but not sweeps.
 
 Parts fly off as the health falls: the ornament at 9, the back arm at 6, the front arm at 3, and the head at 0.
 Every hit also shakes out a bolt or a spring.
-Flying parts turn in eighths of a circle, bounce on the floor and stay there until the round ends.
+Flying parts turn in eighths of a circle.
+They bounce on the floor at most twice, each time to a third of the speed, and then lie there until the round ends.
+So every part is still within four seconds.
 A robot without its front arm cannot punch.
 
 ## The computer's robot
