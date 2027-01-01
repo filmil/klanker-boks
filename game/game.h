@@ -154,6 +154,8 @@ void builder(unsigned char mode);
 
 /* fight.c */
 void fight(void);
+/* The arrow keys (C1h to C4h) as the keypad 8, 2, 6 and 4. */
+unsigned char arrow_as_keypad(unsigned char key);
 unsigned char move_of_key(unsigned char key, unsigned char *player);
 
 #endif

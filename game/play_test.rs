@@ -153,6 +153,23 @@ fn the_keys_move_the_robots() {
 }
 
 #[test]
+fn the_arrow_keys_work_as_the_keypad_of_player_2() {
+    // The arrow keys send C1h up, C2h down, C3h right and C4h left, and
+    // stand for the keypad 8, 2, 6 and 4.
+    let mut g = Game::start();
+    g.begin_fight();
+    g.key(0xc3);
+    g.seconds(1);
+    assert!(g.x(1) < FIGHT_X[1], "right went as 6 does");
+    let x = g.x(1);
+    g.key(0xc4);
+    g.seconds(1);
+    assert!(g.x(1) > x, "left went as 4 does");
+    g.key(0xc1);
+    assert_eq!(g.robot(1, STATE), ST_JUMP, "up jumps as 8 does");
+}
+
+#[test]
 fn a_kick_hurts_and_knocks_a_part_off() {
     let mut g = Game::start();
     g.begin_fight();

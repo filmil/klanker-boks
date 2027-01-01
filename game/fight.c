@@ -751,11 +751,20 @@ void fight(void)
     }
 }
 
+unsigned char arrow_as_keypad(unsigned char key)
+{
+    static const unsigned char keypad[] = "8264";
+    if (key >= 0xc1 && key <= 0xc4)
+        return keypad[key - 0xc1];
+    return key;
+}
+
 unsigned char move_of_key(unsigned char key, unsigned char *player)
 {
     static const unsigned char p1[] = "QWEASDZXC";
     static const unsigned char p2[] = "789456123";
     unsigned char i;
+    key = arrow_as_keypad(key);
     if (key >= 'a' && key <= 'z')
         key -= 0x20;
     if (key >= 0xf1 && key <= 0xf9)
