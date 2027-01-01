@@ -79,10 +79,12 @@ _kbd_send:
 	out0	(TDR1),a
 	ret
 
-; Writes _ayv to register _ayr of the sound chip.
+; Writes _ayv to register _ayr of the sound chip. OUT0 keeps the upper half of
+; the port address at 0. OUT would put the value there, and from 80h up that is
+; the video memory.
 _ay:
 	ld	a,(_ayr)
-	out	(AY_SEL),a
+	out0	(AY_SEL),a
 	ld	a,(_ayv)
-	out	(AY_DATA),a
+	out0	(AY_DATA),a
 	ret

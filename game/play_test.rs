@@ -191,6 +191,42 @@ fn a_kick_hurts_and_knocks_a_part_off() {
 }
 
 #[test]
+fn the_sounds_reach_the_chip_and_not_the_screen() {
+    // The ports of the sound chip. OUT (n),A would put a value from 80h up on
+    // the address lines of the video memory, in the row with the same number.
+    const AY_DATA: usize = 0xf4;
+    const AY_SELECT: usize = 0xfc;
+    let rows = |g: &Game| -> Vec<u8> {
+        [AY_DATA, AY_SELECT]
+            .iter()
+            .flat_map(|row| (0..128).map(move |col| col << 8 | row))
+            .map(|at| g.r.board.vram[at])
+            .collect()
+    };
+    let mut g = Game::start();
+    g.begin_fight();
+    let before = rows(&g);
+    for _ in 0..12 {
+        g.key(b'D');
+    }
+    g.seconds(1);
+    let (mut hit, mut boing) = (false, false);
+    for _ in 0..8 {
+        g.r.keys.push_back(b'C');
+        for _ in 0..60 {
+            g.r.frames(1);
+            // The hit has the period 900, and the spring begins with 180 and
+            // gets longer.
+            hit |= g.r.board.ay[..2] == [0x84, 0x03];
+            boing |= g.r.board.ay[4] >= 0x80;
+        }
+    }
+    assert!(hit, "the pitch of the hit");
+    assert!(boing, "the pitch of the spring");
+    assert_eq!(rows(&g), before, "the sounds stay off the screen");
+}
+
+#[test]
 fn two_computer_robots_fight_it_out() {
     let mut g = Game::start();
     g.key(b'3');
