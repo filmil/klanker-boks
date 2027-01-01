@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: Apache-2.0
+
+load("@rules_rust//rust:defs.bzl", "rust_test")
+load("//build:z80.bzl", "z80_com")
+
+package(default_visibility = ["//visibility:public"])
+
+# The game, KLANKER.COM.
+z80_com(
+    name = "klanker",
+    hdrs = [
+        "game.h",
+        "//gen:data.h",
+    ],
+    asm_srcs = [
+        # crt0 comes first: it fixes the order of the areas.
+        "crt0.s",
+        "video.s",
+        "sys.s",
+    ],
+    c_srcs = [
+        "main.c",
+        "draw.c",
+        "fight.c",
+        "menu.c",
+        "sound.c",
+        "//gen:data.c",
+    ],
+)
+
+# Plays the game on the harness.
+rust_test(
+    name = "play_test",
+    size = "medium",
+    srcs = ["play_test.rs"],
+    data = [
+        ":klanker.com",
+        ":klanker.map",
+    ],
+    env = {
+        "GAME": "$(rootpath :klanker.com)",
+        "MAP": "$(rootpath :klanker.map)",
+    },
+    deps = ["//harness"],
+)

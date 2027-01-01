@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: Apache-2.0
+
+load("@rules_rust//rust:defs.bzl", "rust_binary", "rust_test")
+
+package(default_visibility = ["//visibility:public"])
+
+# Writes the font, the texts and the robots as C.
+rust_binary(
+    name = "gen",
+    srcs = [
+        "font.rs",
+        "main.rs",
+        "robot.rs",
+    ],
+)
+
+rust_test(
+    name = "gen_test",
+    size = "small",
+    crate = ":gen",
+)
+
+genrule(
+    name = "data",
+    outs = [
+        "data.c",
+        "data.h",
+    ],
+    cmd = "$(execpath :gen) $(execpath data.c) $(execpath data.h)",
+    tools = [":gen"],
+)
+
+# bazel build //gen:preview draws every pose, for looking at them.
+genrule(
+    name = "preview",
+    outs = ["poses.pgm"],
+    cmd = "$(execpath :gen) --preview $@",
+    tools = [":gen"],
+)

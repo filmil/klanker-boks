@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: Apache-2.0
+
+"""КЛАНКЕР БОКС: a fight of two robots for the TIM-011 computer."""
+
+module(
+    name = "klanker_boks",
+    version = "0.0.0",
+    bazel_compatibility = [">=8.0.0"],
+)
+
+bazel_dep(name = "platforms", version = "1.1.0")
+bazel_dep(name = "rules_rust", version = "0.74.0")
+bazel_dep(name = "hermetic_cc_toolchain", version = "4.3.0")
+
+bazel_dep(name = "buildifier_prebuilt", version = "10.3.0.2", dev_dependency = True)
+
+# The simulator and the new ROMs of the TIM-011, for the tests.
+bazel_dep(name = "tim011_rom", version = "0.0.0")
+git_override(
+    module_name = "tim011_rom",
+    commit = "479e7ccd05c273b0296f35306dd426455b56935f",
+    remote = "https://github.com/filmil/tim011-rom.git",
+)
+
+rust = use_extension("@rules_rust//rust:extensions.bzl", "rust")
+rust.toolchain(
+    edition = "2021",
+    versions = ["1.90.0"],
+)
+use_repo(rust, "rust_toolchains")
+
+register_toolchains("@rust_toolchains//:all")
+
+# rustc links through a C toolchain, and this one does not need a compiler
+# on the host.
+zig = use_extension("@hermetic_cc_toolchain//toolchain:ext.bzl", "toolchains")
+use_repo(zig, "zig_sdk")
+
+register_toolchains("@zig_sdk//toolchain:linux_amd64_gnu.2.28")
+
+http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+
+# The C compiler, assembler and linker for the HD64180, prebuilt for Linux.
+# See //third_party/sdcc:LICENSE.
+http_archive(
+    name = "sdcc",
+    build_file = "//third_party/sdcc:sdcc.BUILD",
+    integrity = "sha256-lnezCijgBk5N3GZl8Nt1587AsdaWwUch80q4VU/Lrc8=",
+    strip_prefix = "sdcc-4.3.0",
+    type = "tar.bz2",
+    urls = ["https://downloads.sourceforge.net/project/sdcc/sdcc-linux-amd64/4.3.0/sdcc-4.3.0-amd64-unknown-linux2.5.tar.bz2"],
+)
+
+# A TIM-011 system diskette, which the game's diskette is made from.
+# See //third_party/tim011_boot_floppy:LICENSE.
+http_archive(
+    name = "tim011_boot_floppy",
+    build_file_content = 'exports_files(["boot_floppy_with_CF_support.img"])',
+    sha256 = "4f284f6209bbc9e5242195bdda525564aa0d3a5ae80419861d5b68d30c7cbf9b",
+    urls = ["https://blog.8bitchip.info/wp-content/uploads/2026/11/boot_floppy_with_CF_support.zip"],
+)

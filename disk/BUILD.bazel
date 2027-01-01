@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: Apache-2.0
+
+load("@rules_rust//rust:defs.bzl", "rust_test")
+
+package(default_visibility = ["//visibility:public"])
+
+# KLANKER.IMG: the boot diskette, which starts the game at power on.
+genrule(
+    name = "klanker_img",
+    srcs = [
+        "@tim011_boot_floppy//:boot_floppy_with_CF_support.img",
+        "//game:klanker.com",
+    ],
+    outs = ["klanker.img"],
+    cmd = "$(execpath //tools:mkboot) $(execpath @tim011_boot_floppy//:boot_floppy_with_CF_support.img) $(execpath //game:klanker.com) KLANKER $@",
+    tools = ["//tools:mkboot"],
+)
+
+# Starts the TIM-011 from the diskette with the new ROMs and checks that the
+# game comes up by itself and hears the keypad.
+rust_test(
+    name = "boot_test",
+    size = "medium",
+    srcs = ["boot_test.rs"],
+    data = [
+        ":klanker_img",
+        "//game:klanker.com",
+        "@tim011_rom//roms:boot.bin",
+        "@tim011_rom//roms:keyboard.bin",
+    ],
+    env = {
+        "BOOT_ROM": "$(rootpath @tim011_rom//roms:boot.bin)",
+        "KEYBOARD_ROM": "$(rootpath @tim011_rom//roms:keyboard.bin)",
+        "DISK": "$(rootpath :klanker_img)",
+        "GAME": "$(rootpath //game:klanker.com)",
+    },
+    deps = [
+        "//harness",
+        "@tim011_rom//sim",
+    ],
+)

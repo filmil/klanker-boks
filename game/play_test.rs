@@ -1,0 +1,202 @@
+// SPDX-License-Identifier: Apache-2.0
+
+//! Plays the game on the harness: the title, the robot builder and its
+//! minute, the moves, the hits and the fight of two computer robots.
+
+use harness::{symbols, Runner};
+use std::collections::HashMap;
+use std::env;
+use std::fs;
+
+/// The size of a robot_t in game.h, and where its fields are.
+const ROBOT: u16 = 33;
+const CHOICE: u16 = 0;
+const X: u16 = 7;
+const Y: u16 = 9;
+const STATE: u16 = 14;
+const HEALTH: u16 = 18;
+const LOST: u16 = 19;
+
+/// The states of game.h.
+const ST_WALK: u8 = 1;
+const ST_PUNCH: u8 = 2;
+const ST_KICK: u8 = 3;
+const ST_JUMP: u8 = 7;
+const ST_KO: u8 = 11;
+
+/// The places of the robots in the builder and at the start of a round.
+const BUILDER_X: [u16; 2] = [32, 224];
+const FIGHT_X: [u16; 2] = [76, 180];
+
+struct Game {
+    r: Runner,
+    syms: HashMap<String, u16>,
+}
+
+impl Game {
+    fn start() -> Game {
+        let program = fs::read(env::var("GAME").unwrap()).unwrap();
+        let syms = symbols(&fs::read_to_string(env::var("MAP").unwrap()).unwrap());
+        let mut g = Game {
+            r: Runner::new(&program),
+            syms,
+        };
+        g.seconds(3);
+        g
+    }
+
+    fn seconds(&mut self, s: u64) {
+        self.r.frames(s * 50);
+    }
+
+    fn key(&mut self, k: u8) {
+        self.r.keys.push_back(k);
+        self.r.frames(10);
+    }
+
+    fn robot(&self, i: u16, field: u16) -> u8 {
+        self.r.peek(self.syms["_robots"] + i * ROBOT + field)
+    }
+
+    fn x(&self, i: u16) -> u16 {
+        self.r.peek16(self.syms["_robots"] + i * ROBOT + X)
+    }
+
+    /// Both players press their key for ready.
+    fn begin_fight(&mut self) {
+        self.key(b'2');
+        self.seconds(2);
+        self.key(b'S');
+        self.key(b'5');
+        self.seconds(3);
+        assert_eq!([self.x(0), self.x(1)], FIGHT_X, "the fight has begun");
+    }
+
+    /// Lit bytes of video memory in some rows.
+    fn lit(&self, rows: std::ops::Range<usize>) -> usize {
+        rows.flat_map(|row| (0..128).map(move |col| (col, row)))
+            .filter(|&(col, row)| self.r.board.vram[col << 8 | row] != 0)
+            .count()
+    }
+}
+
+#[test]
+fn the_title_shows_the_name_the_keys_and_the_modes() {
+    let g = Game::start();
+    assert!(g.lit(6..46) > 200, "the first word of the title");
+    assert!(g.lit(50..90) > 100, "the second word of the title");
+    assert!(g.lit(110..200) > 200, "the keys");
+    assert!(g.lit(204..246) > 100, "the modes");
+}
+
+#[test]
+fn the_tick_is_90_ms() {
+    let mut g = Game::start();
+    let before = g.r.peek16(g.syms["_frame"]);
+    g.seconds(9);
+    let ticks = g.r.peek16(g.syms["_frame"]) - before;
+    assert!((95..=101).contains(&ticks), "{ticks} ticks in 9 s");
+}
+
+#[test]
+fn the_builder_changes_a_part_and_keeps_the_choice() {
+    let mut g = Game::start();
+    g.key(b'2');
+    g.seconds(2);
+    assert_eq!([g.x(0), g.x(1)], BUILDER_X);
+    assert_eq!(g.robot(0, CHOICE), 0);
+    g.key(b'D');
+    assert_eq!(g.robot(0, CHOICE), 1, "the next head");
+    g.key(b'X');
+    g.key(b'A');
+    assert_eq!(g.robot(0, CHOICE + 1), 3, "the hands, one back");
+    // The keypad codes F1h to F9h work as the digits do.
+    let head = g.robot(1, CHOICE);
+    g.key(0xf6);
+    assert_eq!(g.robot(1, CHOICE), (head + 1) % 4);
+}
+
+#[test]
+fn a_player_who_is_not_ready_gets_a_minute() {
+    let mut g = Game::start();
+    g.key(b'2');
+    g.key(b'S'); // player 1 is ready, player 2 waits
+    g.seconds(50);
+    assert_eq!([g.x(0), g.x(1)], BUILDER_X, "still building at 50 s");
+    g.seconds(14);
+    assert_eq!([g.x(0), g.x(1)], FIGHT_X, "the fight after the minute");
+}
+
+#[test]
+fn the_keys_move_the_robots() {
+    let mut g = Game::start();
+    g.begin_fight();
+    g.key(b'D');
+    assert_eq!(g.robot(0, STATE), ST_WALK);
+    g.seconds(1);
+    assert!(g.x(0) > FIGHT_X[0], "player 1 went forward");
+    g.key(b'6');
+    g.seconds(1);
+    assert!(g.x(1) < FIGHT_X[1], "player 2 went forward");
+    g.key(b'C');
+    assert_eq!(g.robot(0, STATE), ST_KICK);
+    g.seconds(1);
+    g.key(0xf7);
+    assert_eq!(g.robot(1, STATE), ST_PUNCH);
+    g.seconds(1);
+    g.key(b'W');
+    assert_eq!(g.robot(0, STATE), ST_JUMP);
+    g.r.frames(15);
+    assert!(g.r.peek16(g.syms["_robots"] + Y) as i16 > 20, "in the air");
+    g.seconds(2);
+    assert_eq!(g.r.peek16(g.syms["_robots"] + Y), 0, "on the floor again");
+}
+
+#[test]
+fn a_kick_hurts_and_knocks_a_part_off() {
+    let mut g = Game::start();
+    g.begin_fight();
+    for _ in 0..12 {
+        g.key(b'D');
+    }
+    g.seconds(1);
+    let mut hits = 0;
+    for _ in 0..8 {
+        g.key(b'C');
+        g.seconds(1);
+        hits += 1;
+        if g.robot(1, HEALTH) <= 9 {
+            break;
+        }
+    }
+    assert!(g.robot(1, HEALTH) <= 9, "after {hits} kicks");
+    assert_ne!(g.robot(1, LOST), 0, "a part flew off");
+}
+
+#[test]
+fn two_computer_robots_fight_it_out() {
+    let mut g = Game::start();
+    g.key(b'3');
+    g.seconds(3);
+    assert_ne!([g.x(0), g.x(1)], BUILDER_X, "the fight has begun");
+    let mut hurt = false;
+    let mut knocked_out = false;
+    for _ in 0..70 {
+        g.seconds(1);
+        hurt |= g.robot(0, HEALTH) < 12 || g.robot(1, HEALTH) < 12;
+        knocked_out |= g.robot(0, STATE) == ST_KO || g.robot(1, STATE) == ST_KO;
+        if knocked_out {
+            break;
+        }
+    }
+    assert!(hurt, "the robots hit each other");
+    assert!(knocked_out, "one of them lost its head within 70 s");
+}
+
+#[test]
+fn escape_leaves_the_game() {
+    let mut g = Game::start();
+    g.key(0x1b);
+    g.seconds(1);
+    assert!(g.r.ended);
+}
