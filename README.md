@@ -1,4 +1,4 @@
-[![Test](https://github.com/filmil/klanker-boks/actions/workflows/test.yml/badge.svg)](https://github.com/filmil/klanker-boks/actions/workflows/test.yml)
+[![Test](https://github.com/filmil/tim011-klanker-boks/actions/workflows/test.yml/badge.svg)](https://github.com/filmil/tim011-klanker-boks/actions/workflows/test.yml)
 
 # КЛАНКЕР БОКС
 

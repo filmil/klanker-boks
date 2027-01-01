@@ -58,8 +58,8 @@ jobs:
       - name: Pack the source
         if: ${{ steps.tag.outputs.new_tag != '' }}
         run: |
-          git archive --format=zip --prefix=klanker-boks/ \
-            --output="dist/klanker-boks-${{ steps.tag.outputs.new_tag }}.zip" HEAD
+          git archive --format=zip --prefix=tim011-klanker-boks/ \
+            --output="dist/tim011-klanker-boks-${{ steps.tag.outputs.new_tag }}.zip" HEAD
 
       - name: Create the release
         if: ${{ steps.tag.outputs.new_tag != '' }}
