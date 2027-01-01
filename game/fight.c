@@ -38,9 +38,10 @@ typedef struct {
     signed char vx, vy;
     unsigned char d_turn;
     int d_x, d_y;
+    unsigned char bounces;
 } piece_t;
 
-static piece_t pieces[NPIECE];
+piece_t pieces[NPIECE];
 static unsigned char next_piece;
 /* How high the middle of a piece lies on the floor, and how it lies. */
 static const unsigned char piece_radius[NDEBRIS] = {15, 15, 15, 15, 10, 10, 10, 10, 6, 6, 6, 6, 4, 4};
@@ -93,6 +94,7 @@ static void spawn(robot_t *r, unsigned char kind, int x, int y, signed char vx, 
     p->spin = (rnd() & 1) ? 1 : 7;
     p->pen = pen_of(r);
     p->resting = 0;
+    p->bounces = 0;
 }
 
 static void pieces_move(void)
@@ -113,8 +115,12 @@ static void pieces_move(void)
         }
         if (p->y <= piece_radius[p->kind]) {
             p->y = piece_radius[p->kind];
-            if (p->vy < -8) {
-                p->vy = -p->vy / 2;
+            /* A bounce keeps a third of the speed, and the third landing
+               ends the flight. Without a count, gravity in whole rows can
+               keep a piece hopping on the same spot for ever. */
+            if (p->vy < -8 && p->bounces < 2) {
+                p->bounces++;
+                p->vy = -p->vy / 3;
                 p->vx /= 2;
                 sound_click();
             } else {
