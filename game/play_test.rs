@@ -3,7 +3,7 @@
 //! Plays the game on the harness: the title, the robot builder and its
 //! minute, the moves, the hits and the fight of two computer robots.
 
-use harness::{symbols, Runner};
+use harness::{png, symbols, Runner};
 use std::collections::HashMap;
 use std::env;
 use std::fs;
@@ -11,11 +11,13 @@ use std::fs;
 /// The size of a robot_t in game.h, and where its fields are.
 const ROBOT: u16 = 33;
 const CHOICE: u16 = 0;
+const AI: u16 = 6;
 const X: u16 = 7;
 const Y: u16 = 9;
 const STATE: u16 = 14;
 const HEALTH: u16 = 18;
 const LOST: u16 = 19;
+const WINS: u16 = 24;
 
 /// The states of game.h.
 const ST_WALK: u8 = 1;
@@ -56,6 +58,15 @@ impl Game {
 
     fn robot(&self, i: u16, field: u16) -> u8 {
         self.r.peek(self.syms["_robots"] + i * ROBOT + field)
+    }
+
+    /// Changes a byte of robot `i`.
+    fn set(&mut self, i: u16, field: u16, value: u8) {
+        self.poke("_robots", i * ROBOT + field, value);
+    }
+
+    fn poke(&mut self, name: &str, offset: u16, value: u8) {
+        self.r.board.ram[usize::from(self.syms[name] + offset)] = value;
     }
 
     fn x(&self, i: u16) -> u16 {
@@ -244,6 +255,75 @@ fn two_computer_robots_fight_it_out() {
     }
     assert!(hurt, "the robots hit each other");
     assert!(knocked_out, "one of them lost its head within 70 s");
+}
+
+/// Keeps the screen as a picture among the outputs of the test.
+fn keep_picture(g: &Game, name: &str) {
+    if let Ok(dir) = env::var("TEST_UNDECLARED_OUTPUTS_DIR") {
+        fs::write(format!("{dir}/{name}.png"), png(&g.r.picture())).unwrap();
+    }
+}
+
+/// Ends a match in the mode of this key, with this winner. It has this head, and
+/// hands, legs and a torso of the number `body`.
+fn end_of_match(mode: u8, winner: u16, head: u8, body: u8) -> Game {
+    let mut g = Game::start();
+    g.key(mode);
+    if mode != b'3' {
+        g.seconds(2);
+        g.key(b'S');
+        g.key(b'5');
+    }
+    g.seconds(3);
+    let ai = [g.robot(0, AI) != 0, g.robot(1, AI) != 0];
+    assert_eq!(ai, [mode == b'3', mode != b'2'], "the players");
+    // One round is won, and the time of this one is almost over.
+    g.set(winner, WINS, 1);
+    g.set(1 - winner, WINS, 0);
+    for (part, choice) in [head, body, body, body].into_iter().enumerate() {
+        g.set(winner, CHOICE + part as u16, choice);
+    }
+    // Nothing is knocked off, because a robot without a head is lower.
+    g.set(winner, LOST, 0);
+    g.set(winner, HEALTH, 12);
+    g.set(1 - winner, HEALTH, 2);
+    g.poke("_seconds", 0, 1);
+    for _ in 0..50 {
+        g.r.frames(10);
+        if g.robot(winner, WINS) == 2 {
+            g.seconds(2);
+            assert_eq!(g.robot(winner, LOST), 0, "the winner is whole");
+            return g;
+        }
+    }
+    panic!("the match did not end");
+}
+
+#[test]
+fn the_name_of_the_winner_stands_clear_of_the_robot() {
+    for mode in [b'1', b'2', b'3'] {
+        for winner in [0, 1] {
+            for robot in 0..16 {
+                let (head, body) = (robot / 4, robot % 4);
+                // Every robot in one mode, and some in the others.
+                if mode != b'2' && head != body {
+                    continue;
+                }
+                let g = end_of_match(mode, winner, head, body);
+                let mode = mode as char;
+                let what = format!("mode-{mode}-winner-{winner}-head-{head}-body-{body}");
+                keep_picture(&g, &what);
+                assert_eq!(g.x(winner), 128, "{what}");
+                let top = (48..228).find(|&r| g.lit(r..r + 1) > 0);
+                println!("{what}: the robot begins at row {top:?}");
+                assert_eq!(g.lit(0..24) + g.lit(32..40), 0, "{what}: around it");
+                assert!(g.lit(24..32) > 10, "{what}: the line above the name");
+                assert!(g.lit(40..48) > 5, "{what}: the name");
+                assert_eq!(g.lit(48..64), 0, "{what}: room under the name");
+                assert!(g.lit(64..228) > 100, "{what}: the robot");
+            }
+        }
+    }
 }
 
 #[test]
