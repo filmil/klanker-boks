@@ -4,7 +4,7 @@
 //! pictures of the robots in every pose.
 //!
 //! ```text
-//! gen data.c data.h
+//! gen version.txt data.c data.h
 //! gen --preview poses.pgm
 //! ```
 //!
@@ -96,6 +96,14 @@ const TEXTS: &[(&str, &str)] = &[
     ("ARROWS", "><"),
 ];
 
+/// What the title says about the version. Only a release has one.
+fn version_text(version: &str) -> String {
+    match version {
+        "" => "ПРОБНА ВЕРЗИЈА".into(),
+        v => format!("ВЕРЗИЈА {v}"),
+    }
+}
+
 /// A line picture in the game's units.
 fn encode(strokes: &[Vec<V>]) -> Vec<i8> {
     let mut out = vec![];
@@ -147,7 +155,7 @@ fn bytes_list(out: &mut String, bytes: impl Iterator<Item = String>) {
     }
 }
 
-fn generate() -> (String, String) {
+fn generate(version: &str) -> (String, String) {
     let mut h = String::new();
     let mut c = String::new();
     writeln!(h, "/* SPDX-License-Identifier: Apache-2.0 */").unwrap();
@@ -190,7 +198,8 @@ fn generate() -> (String, String) {
     writeln!(c, "}};\n").unwrap();
 
     // The texts.
-    for (name, text) in TEXTS {
+    let version = version_text(version);
+    for (name, text) in TEXTS.iter().chain(&[("VERSION", version.as_str())]) {
         writeln!(h, "extern const unsigned char S_{name}[]; /* {text} */").unwrap();
         let codes: Vec<String> = text
             .chars()
@@ -373,13 +382,14 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
     match args.as_slice() {
         [_, flag, out] if flag == "--preview" => std::fs::write(out, preview()).expect("write"),
-        [_, c, h] => {
-            let (cs, hs) = generate();
+        [_, version, c, h] => {
+            let version = std::fs::read_to_string(version).expect("read the version");
+            let (cs, hs) = generate(&version);
             std::fs::write(c, cs).expect("write the C file");
             std::fs::write(h, hs).expect("write the header");
         }
         _ => {
-            eprintln!("usage: gen data.c data.h | gen --preview poses.pgm");
+            eprintln!("usage: gen version.txt data.c data.h | gen --preview poses.pgm");
             std::process::exit(2);
         }
     }
@@ -395,6 +405,17 @@ mod tests {
             for ch in t.chars() {
                 font::code(ch);
             }
+        }
+    }
+
+    #[test]
+    fn the_version_is_in_the_data() {
+        assert_eq!(version_text("1.20.3"), "ВЕРЗИЈА 1.20.3");
+        for (version, text) in [("1.20.3", "ВЕРЗИЈА 1.20.3"), ("", "ПРОБНА ВЕРЗИЈА")]
+        {
+            let codes: Vec<String> = text.chars().map(|c| font::code(c).to_string()).collect();
+            let want = format!("S_VERSION[] = {{{}, 0}};", codes.join(", "));
+            assert!(generate(version).0.contains(&want));
         }
     }
 
