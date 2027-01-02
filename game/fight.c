@@ -49,7 +49,8 @@ static const unsigned char piece_rest[NDEBRIS] = {0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 
 
 static const unsigned char *const words[] = {S_HIT0, S_HIT1, S_HIT2, S_HIT3, S_HIT4};
 static unsigned char word_ticks;
-static unsigned char seconds, second_ticks;
+unsigned char seconds; /* the tests shorten a round with it */
+static unsigned char second_ticks;
 static unsigned char round_no;
 static unsigned char round_over;
 
@@ -732,8 +733,9 @@ void fight(void)
         text_center(100, S_DRAW, 0xff);
     } else {
         w = robots[0].wins > robots[1].wins ? 0 : 1;
-        text_center(90, S_WINNER, 0xff);
-        text_center(106, choice_names[5][robots[w].choice[5]], pen_of(&robots[w]));
+        /* Above the head and the raised arms of every robot. */
+        text_center(24, S_WINNER, 0xff);
+        text_center(40, choice_names[5][robots[w].choice[5]], pen_of(&robots[w]));
         robots[w].x = 128;
         robots[w].y = 0;
         robots[w].face = 0;
