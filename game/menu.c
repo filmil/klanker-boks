@@ -63,9 +63,10 @@ static void demo_robots(void)
     }
 }
 
-/* The players, their keys and the modes. The robots of the title reach up to
-   column 42 from the left and down to 85 from the right, so the keys stand
-   between these. */
+/* The players, their keys and the modes. In the rows of the keys the robots
+   of the title reach column 42 from the left and 85 from the right, so the
+   keys stand between these. In the rows of the players and the modes they
+   reach only 38 and 88. */
 static void title_texts(void)
 {
     unsigned char i;

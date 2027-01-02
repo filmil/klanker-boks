@@ -89,12 +89,14 @@ fn the_title_shows_the_name_the_keys_and_the_modes() {
     assert!(g.lit(204..246) > 100, "the modes");
 }
 
-/// The bytes of the title's texts: the players, the keys and the modes.
+/// The bytes of the title's texts: the second word of the name, the players,
+/// the keys and the modes.
 fn title_texts(g: &Game) -> Vec<u8> {
+    let word = (50..98).flat_map(|row| (32..96).map(move |col| (col, row)));
     let names = (98..106).flat_map(|row| (40..88).map(move |col| (col, row)));
     let keys = (106..200).flat_map(|row| (46..82).map(move |col| (col, row)));
     let modes = (204..246).flat_map(|row| (32..96).map(move |col| (col, row)));
-    names
+    word.chain(names)
         .chain(keys)
         .chain(modes)
         .map(|(col, row)| g.r.board.vram[col << 8 | row])
@@ -105,7 +107,7 @@ fn title_texts(g: &Game) -> Vec<u8> {
 fn the_robots_of_the_title_keep_off_the_texts() {
     let mut g = Game::start();
     let first = title_texts(&g);
-    // The robots take all their poses in less than 6 s.
+    // The robots take all their poses in less than 6 s. This is 48 s.
     for sample in 0..800 {
         g.r.frames(3);
         assert!(title_texts(&g) == first, "sample {sample}");
@@ -116,15 +118,22 @@ fn the_robots_of_the_title_keep_off_the_texts() {
 fn the_title_mends_its_texts() {
     let mut g = Game::start();
     let first = title_texts(&g);
-    // A hole through the keys of both players and through the modes.
-    for row in [100, 113, 143, 173, 193, 207, 217, 227, 241] {
-        for col in 46..82 {
-            g.r.board.vram[col << 8 | row] = 0;
+    // A line that erases, and one that draws, through the letters of the
+    // players, of the keys and of the modes.
+    for value in [0, 0xff] {
+        for row in [100, 113, 143, 173, 193, 207, 217, 227, 241] {
+            let before = title_texts(&g);
+            for col in 46..82 {
+                let byte = &mut g.r.board.vram[col << 8 | row];
+                if *byte != 0 {
+                    *byte = value;
+                }
+            }
+            assert!(title_texts(&g) != before, "row {row} is damaged");
         }
+        g.seconds(1);
+        assert!(title_texts(&g) == first, "the texts are whole again");
     }
-    assert!(title_texts(&g) != first, "the texts are damaged");
-    g.seconds(1);
-    assert!(title_texts(&g) == first, "the texts are whole again");
     if let Ok(dir) = env::var("TEST_UNDECLARED_OUTPUTS_DIR") {
         fs::write(format!("{dir}/title.png"), png(&g.r.picture())).unwrap();
     }
