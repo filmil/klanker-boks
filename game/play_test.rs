@@ -102,12 +102,12 @@ fn the_title_shows_the_name_the_keys_and_the_modes() {
 }
 
 /// The bytes of the title's texts: the second word of the name, the players,
-/// the keys and the modes.
+/// the keys, the modes and the version.
 fn title_texts(g: &Game) -> Vec<u8> {
     let word = (50..98).flat_map(|row| (32..96).map(move |col| (col, row)));
     let names = (98..106).flat_map(|row| (40..88).map(move |col| (col, row)));
     let keys = (106..200).flat_map(|row| (46..82).map(move |col| (col, row)));
-    let modes = (204..246).flat_map(|row| (32..96).map(move |col| (col, row)));
+    let modes = (204..256).flat_map(|row| (32..96).map(move |col| (col, row)));
     word.chain(names)
         .chain(keys)
         .chain(modes)
@@ -131,9 +131,9 @@ fn the_title_mends_its_texts() {
     let mut g = Game::start();
     let first = title_texts(&g);
     // A line that erases, and one that draws, through the letters of the
-    // players, of the keys and of the modes.
+    // players, of the keys, of the modes and of the version.
     for value in [0, 0xff] {
-        for row in [100, 113, 143, 173, 193, 207, 217, 227, 241] {
+        for row in [100, 113, 143, 173, 193, 207, 217, 227, 241, 251] {
             let before = title_texts(&g);
             for col in 46..82 {
                 let byte = &mut g.r.board.vram[col << 8 | row];
