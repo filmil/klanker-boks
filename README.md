@@ -13,6 +13,8 @@ All text in the game is in Serbian Cyrillic.
 ## Playing
 
 The releases hold `klanker.img`, a diskette that starts the game when the TIM-011 is switched on, and `klanker.com`, the game alone for CP/M.
+The title shows the version of a release.
+Other builds say "ПРОБНА ВЕРЗИЈА" there.
 
 The title screen shows the keys of both players and three modes:
 

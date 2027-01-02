@@ -22,11 +22,12 @@ rust_test(
 
 genrule(
     name = "data",
+    srcs = ["//build:version"],
     outs = [
         "data.c",
         "data.h",
     ],
-    cmd = "$(execpath :gen) $(execpath data.c) $(execpath data.h)",
+    cmd = "$(execpath :gen) $< $(execpath data.c) $(execpath data.h)",
     tools = [":gen"],
 )
 

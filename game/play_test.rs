@@ -98,6 +98,7 @@ fn the_title_shows_the_name_the_keys_and_the_modes() {
     assert!(g.lit(50..90) > 100, "the second word of the title");
     assert!(g.lit(110..200) > 200, "the keys");
     assert!(g.lit(204..246) > 100, "the modes");
+    assert!(g.lit(248..256) > 20, "the version");
 }
 
 /// The bytes of the title's texts: the second word of the name, the players,

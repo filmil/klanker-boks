@@ -81,6 +81,7 @@ static void title_texts(void)
     text_center(214, S_MENU2, 0xff);
     text_center(224, S_MENU3, 0xff);
     text_center(238, S_MENU_ESC, 0xaa);
+    text_center(248, S_VERSION, 0x55);
 }
 
 /* Shows the title, the keys and the modes. Returns the mode, 1 to 3, or 0
