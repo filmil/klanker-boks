@@ -63,6 +63,25 @@ static void demo_robots(void)
     }
 }
 
+/* The players, their keys and the modes. The robots of the title reach up to
+   column 42 from the left and down to 85 from the right, so the keys stand
+   between these. */
+static void title_texts(void)
+{
+    unsigned char i;
+    text(40, 98, S_PLAYER1, 0xff);
+    text(74, 98, S_PLAYER2, 0xaa);
+    for (i = 0; i < 9; i++) {
+        letter(46, 110 + i * 10, key_code(keys1[i]), 0xff);
+        text_center(110 + i * 10, move_names[i], 0x55);
+        letter(80, 110 + i * 10, key_code(keys2[i]), 0xaa);
+    }
+    text_center(204, S_MENU1, 0xff);
+    text_center(214, S_MENU2, 0xff);
+    text_center(224, S_MENU3, 0xff);
+    text_center(238, S_MENU_ESC, 0xaa);
+}
+
 /* Shows the title, the keys and the modes. Returns the mode, 1 to 3, or 0
    to leave the game. */
 unsigned char splash(void)
@@ -71,17 +90,7 @@ unsigned char splash(void)
     cls();
     big_text(8, 6, S_TITLE1);
     big_text(32, 50, S_TITLE2);
-    text(34, 98, S_PLAYER1, 0xff);
-    text(80, 98, S_PLAYER2, 0xaa);
-    for (i = 0; i < 9; i++) {
-        letter(40, 110 + i * 10, key_code(keys1[i]), 0xff);
-        text_center(110 + i * 10, move_names[i], 0x55);
-        letter(86, 110 + i * 10, key_code(keys2[i]), 0xaa);
-    }
-    text_center(204, S_MENU1, 0xff);
-    text_center(214, S_MENU2, 0xff);
-    text_center(224, S_MENU3, 0xff);
-    text_center(238, S_MENU_ESC, 0xaa);
+    title_texts();
     for (i = 0; i < NCHOICE; i++) {
         robots[0].choice[i] = 0;
         robots[1].choice[i] = 1;
@@ -100,7 +109,9 @@ unsigned char splash(void)
             return k - '0';
         if (k >= 0xf1 && k <= 0xf3)
             return k - 0xf0;
-        if (++t == 4) {
+        if (++t == 2)
+            title_texts(); /* mend what was drawn over them */
+        if (t == 4) {
             t = 0;
             for (i = 0; i < 2; i++) {
                 robot_hide(&robots[i]);
