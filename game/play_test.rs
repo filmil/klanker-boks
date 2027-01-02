@@ -264,8 +264,9 @@ fn keep_picture(g: &Game, name: &str) {
     }
 }
 
-/// Ends a match in the mode of this key, with this winner and this head.
-fn end_of_match(mode: u8, winner: u16, head: u8) -> Game {
+/// Ends a match in the mode of this key, with this winner. It has this head, and
+/// hands, legs and a torso of the number `body`.
+fn end_of_match(mode: u8, winner: u16, head: u8, body: u8) -> Game {
     let mut g = Game::start();
     g.key(mode);
     if mode != b'3' {
@@ -278,7 +279,12 @@ fn end_of_match(mode: u8, winner: u16, head: u8) -> Game {
     assert_eq!(ai, [mode == b'3', mode != b'2'], "the players");
     // One round is won, and the time of this one is almost over.
     g.set(winner, WINS, 1);
-    g.set(winner, CHOICE, head);
+    g.set(1 - winner, WINS, 0);
+    for (part, choice) in [head, body, body, body].into_iter().enumerate() {
+        g.set(winner, CHOICE + part as u16, choice);
+    }
+    // Nothing is knocked off, because a robot without a head is lower.
+    g.set(winner, LOST, 0);
     g.set(winner, HEALTH, 12);
     g.set(1 - winner, HEALTH, 2);
     g.poke("_seconds", 0, 1);
@@ -286,6 +292,7 @@ fn end_of_match(mode: u8, winner: u16, head: u8) -> Game {
         g.r.frames(10);
         if g.robot(winner, WINS) == 2 {
             g.seconds(2);
+            assert_eq!(g.robot(winner, LOST), 0, "the winner is whole");
             return g;
         }
     }
@@ -296,13 +303,20 @@ fn end_of_match(mode: u8, winner: u16, head: u8) -> Game {
 fn the_name_of_the_winner_stands_clear_of_the_robot() {
     for mode in [b'1', b'2', b'3'] {
         for winner in [0, 1] {
-            for head in 0..4 {
-                let g = end_of_match(mode, winner, head);
-                let what = format!("mode-{}-winner-{winner}-head-{head}", mode as char);
+            for robot in 0..16 {
+                let (head, body) = (robot / 4, robot % 4);
+                // Every robot in one mode, and some in the others.
+                if mode != b'2' && head != body {
+                    continue;
+                }
+                let g = end_of_match(mode, winner, head, body);
+                let mode = mode as char;
+                let what = format!("mode-{mode}-winner-{winner}-head-{head}-body-{body}");
                 keep_picture(&g, &what);
                 assert_eq!(g.x(winner), 128, "{what}");
                 let top = (48..228).find(|&r| g.lit(r..r + 1) > 0);
                 println!("{what}: the robot begins at row {top:?}");
+                assert_eq!(g.lit(0..24) + g.lit(32..40), 0, "{what}: around it");
                 assert!(g.lit(24..32) > 10, "{what}: the line above the name");
                 assert!(g.lit(40..48) > 5, "{what}: the name");
                 assert_eq!(g.lit(48..64), 0, "{what}: room under the name");
